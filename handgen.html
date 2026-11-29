@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>HANDGEN | Hand-Powered Electricity Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080e19;
+      --panel: #111b2b;
+      --panel-soft: #0e1725;
+      --line: #233148;
+      --text: #edf4ff;
+      --muted: #91a1b8;
+      --cyan: #43d9f5;
+      --green: #64e6ac;
+      --amber: #ffbf69;
+      --red: #ff7584;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(35, 90, 130, .2), transparent 34rem),
+        radial-gradient(ellipse at 94% 28%, rgba(25, 112, 100, .1), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app-shell { width: min(1440px, 100%); margin: 0 auto; padding: 28px clamp(16px, 4vw, 52px) 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(67, 217, 245, .45);
+      border-radius: 13px; background: rgba(67, 217, 245, .1); color: var(--cyan);
+      box-shadow: inset 0 0 22px rgba(67, 217, 245, .08);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 15px; font-weight: 850; letter-spacing: .14em; }
+    .brand-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .sim-badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #33425a;
+      border-radius: 999px; background: rgba(17, 27, 43, .75); color: #c4d1e4; font-size: 11px;
+      font-weight: 750; letter-spacing: .09em; text-transform: uppercase;
+    }
+    .sim-badge::before { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); content: ""; box-shadow: 0 0 11px rgba(255, 191, 105, .6); }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 23px; }
+    .eyebrow { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 8px 0 8px; font-size: clamp(29px, 4vw, 45px); letter-spacing: -.045em; line-height: 1.05; }
+    .hero p { max-width: 660px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: rgba(17, 27, 43, .75); color: #bdc9dc; font-size: 12px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #61728a; }
+    .status-pill.running { border-color: rgba(100, 230, 172, .3); color: var(--green); }
+    .status-pill.running .status-dot { background: var(--green); box-shadow: 0 0 10px rgba(100, 230, 172, .8); }
+
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, .75fr); gap: 18px; align-items: stretch; }
+    .panel { border: 1px solid var(--line); border-radius: 17px; background: linear-gradient(145deg, rgba(18, 29, 46, .97), rgba(13, 22, 36, .97)); box-shadow: 0 15px 50px rgba(0, 0, 0, .16); }
+    .machine-panel { position: relative; overflow: hidden; min-height: 420px; padding: 21px 23px 18px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 750; }
+    .panel-kicker { color: var(--muted); font-size: 11px; }
+    .machine-stage { position: relative; height: 305px; margin-top: 12px; overflow: hidden; border: 1px solid rgba(59, 82, 111, .36); border-radius: 12px; background: radial-gradient(ellipse at 50% 54%, rgba(24, 53, 73, .48), rgba(11, 19, 32, .94) 68%); }
+    .machine-stage::before {
+      position: absolute; inset: 0; background-image: linear-gradient(rgba(121, 160, 189, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(121, 160, 189, .05) 1px, transparent 1px);
+      background-size: 28px 28px; content: ""; mask-image: linear-gradient(transparent, black 18%, black 82%, transparent);
+    }
+    .machine-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .shaft-rotor { transform-origin: 245px 178px; }
+    .crank-arm { transform-origin: 245px 178px; transition: transform .12s linear; }
+    .hand-shape { transform-origin: 315px 178px; transition: transform .12s linear; }
+    .machine-stage.running .energy-flow { animation: flow 1s linear infinite; }
+    .machine-stage.running .motor-core { animation: motorPulse 1.4s ease-in-out infinite; }
+    .machine-stage.running .hand-shape { animation: handGrip 1.7s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    @keyframes motorPulse { 50% { filter: drop-shadow(0 0 10px rgba(67, 217, 245, .7)); } }
+    @keyframes handGrip { 50% { translate: 0 -3px; } }
+    .machine-legend { position: absolute; right: 12px; bottom: 11px; left: 12px; display: flex; justify-content: center; gap: clamp(12px, 3vw, 30px); color: #a7b6ca; font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-line { width: 15px; height: 2px; border-radius: 2px; background: var(--cyan); }
+    .legend-line.orange { background: var(--amber); }
+    .machine-caption { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
+
+    .control-panel { padding: 21px 22px; }
+    .control-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 19px; }
+    .control-row { margin-bottom: 20px; }
+    .control-label { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; color: #d3deec; font-size: 12px; font-weight: 650; }
+    .control-value { color: var(--cyan); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; height: 5px; margin: 0; appearance: none; border-radius: 10px; outline: none; background: linear-gradient(90deg, var(--cyan) 0%, var(--cyan) var(--progress, 50%), #34445a var(--progress, 50%), #34445a 100%); cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; appearance: none; border: 3px solid #d5faff; border-radius: 50%; background: #15aeca; box-shadow: 0 0 0 4px rgba(67, 217, 245, .16); }
+    input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 3px solid #d5faff; border-radius: 50%; background: #15aeca; box-shadow: 0 0 0 4px rgba(67, 217, 245, .16); }
+    .range-limits { display: flex; justify-content: space-between; margin-top: 8px; color: #718198; font-size: 10px; }
+    .control-note { margin-top: 7px; color: #8293aa; font-size: 10px; line-height: 1.5; }
+    .button-row { display: grid; grid-template-columns: 1fr 1fr 42px; gap: 9px; margin-top: 23px; }
+    .button { min-height: 41px; border: 1px solid transparent; border-radius: 9px; font-size: 12px; font-weight: 750; cursor: pointer; transition: transform .15s, background .15s, border-color .15s; }
+    .button:hover { transform: translateY(-1px); }
+    .button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .button-start { background: var(--green); color: #062218; box-shadow: 0 5px 18px rgba(100, 230, 172, .16); }
+    .button-start:hover { background: #80f3be; }
+    .button-stop { border-color: #3a4a60; background: #1a273a; color: #dce5f1; }
+    .button-stop:hover { background: #23334a; }
+    .button-reset { border-color: #3a4a60; background: transparent; color: #aebdd0; font-size: 17px; }
+    .button-reset:hover { border-color: var(--red); color: var(--red); }
+    .load-explainer { display: flex; gap: 10px; margin-top: 18px; padding: 11px 12px; border: 1px solid rgba(67, 217, 245, .14); border-radius: 9px; background: rgba(67, 217, 245, .045); color: #a4b3c8; font-size: 10px; line-height: 1.5; }
+    .load-explainer strong { color: #dbe8f6; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-top: 18px; }
+    .metric-card { min-height: 108px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 13px; background: rgba(16, 26, 42, .88); }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .metric-icon { color: var(--cyan); font-size: 14px; }
+    .metric-value { margin-top: 12px; font-size: clamp(23px, 3vw, 32px); font-weight: 750; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .metric-unit { margin-left: 4px; color: #91a1b8; font-size: 12px; font-weight: 550; letter-spacing: 0; }
+    .metric-sub { margin-top: 3px; color: #718198; font-size: 10px; }
+
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .86fr); gap: 18px; margin-top: 18px; }
+    .graph-panel, .storage-panel, .how-panel { padding: 19px 21px; }
+    .graph-wrap { height: 150px; margin-top: 11px; }
+    #powerGraph { display: block; width: 100%; height: 100%; }
+    .graph-footer { display: flex; justify-content: space-between; color: #75859b; font-size: 10px; }
+    .graph-legend { display: inline-flex; align-items: center; gap: 6px; color: #aebdd0; }
+    .graph-legend::before { width: 13px; height: 2px; border-radius: 2px; background: var(--cyan); content: ""; }
+
+    .storage-panel { display: flex; flex-direction: column; justify-content: space-between; }
+    .storage-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .storage-title { display: flex; align-items: center; gap: 9px; }
+    .storage-title .metric-icon { font-size: 19px; }
+    .storage-value { margin-top: 12px; font-size: 27px; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .storage-value small { color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
+    .capacity-label { margin-top: 4px; color: #8293aa; font-size: 10px; }
+    .battery { position: relative; width: 100%; height: 25px; margin: 18px 0 9px; padding: 3px; border: 1px solid #53667f; border-radius: 6px; }
+    .battery::after { position: absolute; top: 7px; right: -5px; width: 3px; height: 9px; border-radius: 0 2px 2px 0; background: #72849b; content: ""; }
+    .battery-fill { width: 0%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #18adbe, var(--green)); box-shadow: 0 0 12px rgba(100, 230, 172, .22); transition: width .2s; }
+    .battery-fill.low { background: linear-gradient(90deg, #d18255, var(--amber)); }
+    .storage-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .led-control { display: inline-flex; align-items: center; gap: 9px; color: #d6e0ed; font-size: 12px; font-weight: 650; cursor: pointer; }
+    .led-control input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .switch { position: relative; width: 34px; height: 19px; border: 1px solid #46566d; border-radius: 20px; background: #253247; transition: .2s; }
+    .switch::after { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #8998ad; content: ""; transition: .2s; }
+    .led-control input:checked + .switch { border-color: rgba(255, 191, 105, .65); background: rgba(255, 191, 105, .2); }
+    .led-control input:checked + .switch::after { left: 17px; background: var(--amber); box-shadow: 0 0 10px rgba(255, 191, 105, .8); }
+    .led-control input:focus-visible + .switch { outline: 2px solid white; outline-offset: 3px; }
+    .led-control input:disabled + .switch { opacity: .48; }
+    .led-status { display: inline-flex; align-items: center; gap: 7px; color: #8998ad; font-size: 10px; }
+    .led-bulb { width: 9px; height: 9px; border: 1px solid #59677a; border-radius: 50%; background: #374254; transition: .2s; }
+    .led-status.on { color: var(--amber); }
+    .led-status.on .led-bulb { border-color: #ffe2aa; background: var(--amber); box-shadow: 0 0 14px rgba(255, 191, 105, .85); }
+    .storage-note { margin-top: 12px; color: #7d8da4; font-size: 10px; line-height: 1.5; }
+
+    .how-panel { margin-top: 18px; }
+    .how-content { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-top: 12px; }
+    .how-copy { color: #a6b5c9; font-size: 11px; line-height: 1.7; }
+    .how-copy p { margin: 0 0 8px; }
+    .equations { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; }
+    .equation { padding: 8px 10px; border: 1px solid rgba(59, 82, 111, .42); border-radius: 8px; background: rgba(8, 14, 25, .48); color: #b7c8dc; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; line-height: 1.5; }
+    .equation b { color: var(--cyan); font-weight: 650; }
+    .model-caveat { margin-top: 9px; color: #77889e; font-size: 10px; line-height: 1.5; }
+    footer { display: flex; justify-content: space-between; gap: 15px; margin-top: 18px; color: #74849a; font-size: 10px; }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .machine-panel { min-height: 390px; }
+      .lower-grid { grid-template-columns: 1fr 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 620px) {
+      .app-shell { padding-top: 19px; }
+      .topbar { margin-bottom: 23px; }
+      .hero { align-items: flex-start; flex-direction: column; }
+      .machine-panel { min-height: 340px; padding: 17px 14px; }
+      .machine-stage { height: 250px; }
+      .machine-svg { width: 520px; max-width: none; left: 50%; transform: translateX(-50%); }
+      .lower-grid, .how-content { grid-template-columns: 1fr; }
+      .how-content { gap: 12px; }
+      .metrics-grid { gap: 9px; }
+      .metric-card { min-height: 96px; padding: 12px; }
+      .storage-panel { min-height: 195px; }
+      footer { flex-direction: column; }
+      .machine-legend { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M13.2 2.8 5.7 13h5.1l-.5 8.2L18.3 10h-5.2l.1-7.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div><div class="brand-name">HANDGEN</div><div class="brand-subtitle">Human-powered energy lab</div></div>
+      </div>
+      <div class="sim-badge">Interactive simulation</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <div class="eyebrow">Science fair · Energy conversion</div>
+        <h1 id="page-title">Turn motion into power.</h1>
+        <p>Explore how a hand-cranked DC motor can generate electricity, charge a small energy store, and light an LED. Adjust the setup and watch the simulated readings respond.</p>
+      </div>
+      <div class="status-pill" id="statusPill" role="status" aria-live="polite"><span class="status-dot"></span><span id="statusText">Generator stopped</span></div>
+    </section>
+
+    <section class="main-grid" aria-label="Generator and controls">
+      <article class="panel machine-panel">
+        <div class="panel-heading">
+          <h2 class="panel-title">Hand-crank generator</h2>
+          <span class="panel-kicker">DC motor · belt drive · storage</span>
+        </div>
+        <div class="machine-stage" id="machineStage">
+          <svg class="machine-svg" viewBox="0 0 520 300" role="img" aria-labelledby="machineTitle machineDesc">
+            <title id="machineTitle">Animated hand crank connected to a DC generator</title>
+            <desc id="machineDesc">A hand turns a crank and pulley connected by a belt to a small DC motor, which sends electricity to an energy store and LED.</desc>
+            <defs>
+              <linearGradient id="motorBody" x1="0" x2="1"><stop stop-color="#293b52"/><stop offset=".48" stop-color="#56718b"/><stop offset="1" stop-color="#26384e"/></linearGradient>
+              <linearGradient id="crankMetal" x1="0" x2="1"><stop stop-color="#8ba1b7"/><stop offset=".5" stop-color="#e0e9f1"/><stop offset="1" stop-color="#71869c"/></linearGradient>
+              <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <path d="M0 245H520" stroke="#27364b" stroke-width="2"/>
+            <path d="M20 246H500" stroke="#142234" stroke-width="9"/>
+            <!-- hand and crank -->
+            <g class="hand-shape">
+              <path d="M309 129c-4-10-2-26 5-28 7-2 9 10 10 18l3 15 1-24c0-8 3-13 8-12 6 1 5 10 5 17l-1 20 5-19c2-7 6-10 10-8 5 2 2 10 0 17l-5 18c-2 9-9 16-19 18l-17-2-10-12c-5-6-3-15 2-17 4-2 7 3 11 8l-8-20Z" fill="#d99d75" stroke="#f0bd96" stroke-width="2" stroke-linejoin="round"/>
+              <path d="m318 151 20 3" stroke="#bc7959" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <circle cx="245" cy="178" r="52" fill="#17283c" stroke="#50657c" stroke-width="7"/>
+            <circle cx="245" cy="178" r="39" fill="#0c1726" stroke="#30455d" stroke-width="2"/>
+            <circle cx="245" cy="178" r="30" fill="#14263a" stroke="#43d9f5" stroke-opacity=".5" stroke-width="2"/>
+            <g class="shaft-rotor">
+              <path d="M245 148v30l26 15" fill="none" stroke="#9bb0c6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="245" cy="178" r="8" fill="#d7e4f0"/>
+              <circle cx="245" cy="178" r="3" fill="#30465e"/>
+            </g>
+            <g class="crank-arm" id="crankArm">
+              <path d="M245 178h70" stroke="url(#crankMetal)" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="315" cy="178" r="9" fill="#425b73" stroke="#d4e0ea" stroke-width="3"/>
+            </g>
+            <path d="M245 124a54 54 0 0 1 50 32" fill="none" stroke="#43d9f5" stroke-width="1.5" stroke-dasharray="4 5" opacity=".65"/>
+            <path d="m291 149 5 8-9 1" fill="none" stroke="#43d9f5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- belt -->
+            <path d="M196 151 151 177M196 205l-45 26" stroke="#8193a7" stroke-width="3"/>
+            <circle cx="180" cy="178" r="9" fill="#1b2c40" stroke="#9ab0c5" stroke-width="3"/>
+            <circle cx="180" cy="230" r="9" fill="#1b2c40" stroke="#9ab0c5" stroke-width="3"/>
+            <!-- motor -->
+            <rect x="53" y="165" width="104" height="76" rx="14" fill="url(#motorBody)" stroke="#748ba2" stroke-width="2"/>
+            <rect x="45" y="178" width="16" height="50" rx="5" fill="#25394e" stroke="#6f859a" stroke-width="2"/>
+            <path d="M67 176h11v54H67M83 176h7v54h-7" stroke="#95a9bd" stroke-opacity=".52" stroke-width="2"/>
+            <circle class="motor-core" cx="113" cy="203" r="17" fill="#13243a" stroke="#43d9f5" stroke-width="2" filter="url(#softGlow)"/>
+            <path d="M107 203h12m-6-6v12" stroke="#43d9f5" stroke-width="2" stroke-linecap="round"/>
+            <text x="104" y="259" fill="#a5b7ca" font-size="9" text-anchor="middle" letter-spacing="1.2">DC MOTOR</text>
+            <!-- wires and energy flow -->
+            <path d="M157 182C183 128 204 114 332 114" fill="none" stroke="#d88768" stroke-width="2"/>
+            <path d="M157 225C187 270 215 276 332 276" fill="none" stroke="#5b7fa0" stroke-width="2"/>
+            <path class="energy-flow" d="M164 177C202 123 217 120 331 120" fill="none" stroke="#ffbf69" stroke-width="2" stroke-dasharray="5 7"/>
+            <path class="energy-flow" d="M162 230C195 266 221 270 331 270" fill="none" stroke="#43d9f5" stroke-width="2" stroke-dasharray="5 7"/>
+            <!-- storage -->
+            <rect x="338" y="96" width="102" height="85" rx="12" fill="#142438" stroke="#526982" stroke-width="2"/>
+            <rect x="348" y="108" width="82" height="42" rx="6" fill="#0a1422" stroke="#344a62"/>
+            <rect id="svgBatteryFill" x="352" y="112" width="2" height="34" rx="3" fill="#64e6ac"/>
+            <rect x="373" y="161" width="31" height="5" rx="2.5" fill="#344c66"/>
+            <text x="389" y="195" fill="#a5b7ca" font-size="8" text-anchor="middle" letter-spacing=".8">SUPERCAPACITOR</text>
+            <!-- led -->
+            <path d="M440 123h35v38" fill="none" stroke="#d88768" stroke-width="2"/>
+            <path d="M440 156h18v5" fill="none" stroke="#5b7fa0" stroke-width="2"/>
+            <path d="M475 199v-14" stroke="#a9b8c9" stroke-width="3"/>
+            <path d="M467 185h16l-3-13h-10l-3 13Z" fill="#25394e" stroke="#a9b8c9" stroke-width="2" stroke-linejoin="round"/>
+            <path id="svgLedBulb" d="M470 172h10l-2-7h-6l-2 7Z" fill="#4a5360" stroke="#9aa9b9" stroke-width="1.5"/>
+            <path d="M469 199h18" stroke="#7b8da2" stroke-width="2" stroke-linecap="round"/>
+            <path id="svgLedRays" d="m475 154 0-5m-13 9-4-4m30 4 4-4" stroke="#ffbf69" stroke-width="2" stroke-linecap="round" opacity="0"/>
+            <text x="475" y="216" fill="#a5b7ca" font-size="8" text-anchor="middle" letter-spacing="1">LED</text>
+            <text x="246" y="226" fill="#72869e" font-size="8" text-anchor="middle">CRANK</text>
+          </svg>
+          <div class="machine-legend" aria-hidden="true">
+            <span class="legend-item"><i class="legend-line orange"></i>Generated electricity</span>
+            <span class="legend-item"><i class="legend-line"></i>Stored energy</span>
+          </div>
+        </div>
+        <div class="machine-caption">Turn the crank to generate power. The energy store can keep the LED lit when cranking stops.</div>
+      </article>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="control-heading">
+          <h2 class="panel-title" id="controls-title">Generator controls</h2>
+          <span class="panel-kicker">Adjust &amp; experiment</span>
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="speedSlider"><span>Crank speed</span><span class="control-value"><span id="speedValue">240</span> RPM</span></label>
+          <input id="speedSlider" type="range" min="60" max="600" step="10" value="240" aria-describedby="speedHint">
+          <div class="range-limits"><span>60 RPM</span><span>600 RPM</span></div>
+          <div class="control-note" id="speedHint">A faster turn spins the motor faster and raises its generated voltage.</div>
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="loadSlider"><span>Electrical load</span><span class="control-value"><span id="loadValue">20</span> Ω</span></label>
+          <input id="loadSlider" type="range" min="10" max="100" step="1" value="20" aria-describedby="loadHint">
+          <div class="range-limits"><span>10 Ω · heavier load</span><span>100 Ω · lighter load</span></div>
+          <div class="control-note" id="loadHint">This resistor draws current in parallel with the charger; its value changes terminal voltage and output power.</div>
+        </div>
+        <div class="button-row">
+          <button class="button button-start" id="startButton" type="button">▶&nbsp; Start</button>
+          <button class="button button-stop" id="stopButton" type="button">■&nbsp; Stop</button>
+          <button class="button button-reset" id="resetButton" type="button" aria-label="Reset simulation" title="Reset simulation">↺</button>
+        </div>
+        <div class="load-explainer"><span aria-hidden="true">ⓘ</span><span><strong>Try this:</strong> start cranking, then increase the load resistance. Compare how current, voltage, and power change.</span></div>
+      </aside>
+    </section>
+
+    <section class="metrics-grid" aria-label="Live simulated readings">
+      <article class="metric-card">
+        <div class="metric-top"><span>Voltage</span><span class="metric-icon">ϟ</span></div>
+        <div class="metric-value"><span id="voltageReading">0.00</span><span class="metric-unit">V</span></div>
+        <div class="metric-sub">Generator output · simulated</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Current</span><span class="metric-icon">↗</span></div>
+        <div class="metric-value"><span id="currentReading">0.000</span><span class="metric-unit">A</span></div>
+        <div class="metric-sub">Load + charger · simulated</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Power</span><span class="metric-icon">⌁</span></div>
+        <div class="metric-value"><span id="powerReading">0.00</span><span class="metric-unit">W</span></div>
+        <div class="metric-sub">At generator terminals · simulated</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Generated energy</span><span class="metric-icon">◈</span></div>
+        <div class="metric-value"><span id="energyReading">0.000</span><span class="metric-unit">Wh</span></div>
+        <div class="metric-sub">Total output since reset · simulated</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Mechanical input</span><span class="metric-icon">↻</span></div>
+        <div class="metric-value"><span id="mechanicalReading">0.00</span><span class="metric-unit">W</span></div>
+        <div class="metric-sub">Crank torque × angular speed · simulated</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Conversion efficiency</span><span class="metric-icon">%</span></div>
+        <div class="metric-value"><span id="efficiencyReading">0</span><span class="metric-unit">%</span></div>
+        <div class="metric-sub">Terminal output ÷ crank input · simulated</div>
+      </article>
+    </section>
+
+    <section class="lower-grid" aria-label="Power graph and energy storage">
+      <article class="panel graph-panel">
+        <div class="panel-heading">
+          <h2 class="panel-title">Generated power over time</h2>
+          <span class="panel-kicker">Live · last 30 seconds</span>
+        </div>
+        <div class="graph-wrap"><canvas id="powerGraph" role="img" aria-label="Live graph of simulated generated power over the last 30 seconds"></canvas></div>
+        <div class="graph-footer"><span>0 W</span><span class="graph-legend">Power</span><span id="graphScale">Scale 1.0 W</span></div>
+      </article>
+      <article class="panel storage-panel">
+        <div>
+          <div class="storage-top">
+            <div>
+              <div class="storage-title"><span class="metric-icon">▰</span><h2 class="panel-title">Energy storage</h2></div>
+              <div class="storage-value"><span id="storageReading">0.00000</span> <small>Wh</small></div>
+              <div class="capacity-label"><span id="storageVoltageReading">0.00</span> V capacitor voltage</div>
+              <div class="capacity-label">of <span id="capacityLabel">0.002</span> Wh capacity</div>
+            </div>
+            <span class="panel-kicker" id="storagePercent">0%</span>
+          </div>
+          <div class="battery" role="meter" aria-label="Stored energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batteryMeter">
+            <div class="battery-fill" id="batteryFill"></div>
+          </div>
+        </div>
+        <div>
+          <div class="storage-bottom">
+            <label class="led-control" for="ledToggle">
+              <input id="ledToggle" type="checkbox">
+              <span class="switch" aria-hidden="true"></span>
+              Use stored energy for LED
+            </label>
+            <span class="led-status" id="ledStatus"><i class="led-bulb"></i><span id="ledStatusText">Off</span></span>
+          </div>
+          <div class="storage-note" id="storageNote">Storage charges while the crank turns. LED use drains stored energy.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel how-panel" aria-labelledby="how-title">
+      <div class="panel-heading">
+        <h2 class="panel-title" id="how-title">How it works</h2>
+        <span class="panel-kicker">A simplified, energy-conserving model</span>
+      </div>
+      <div class="how-content">
+        <div class="how-copy">
+          <p>Turning the crank supplies mechanical power to a DC motor used as a generator. Its back-emf is proportional to angular speed. Winding resistance, a small blocking-diode drop, the adjustable parallel load, and the charging branch determine terminal voltage and current.</p>
+          <p>The charging branch only conducts when generator voltage is above the supercapacitor voltage plus the diode drop. Winding resistance, the charging resistor, and diode dissipate energy as heat; the capacitor stores energy as its voltage rises. The LED has a forward-voltage threshold and series resistor, so its current and brightness fall as the capacitor discharges. The indicator turns it off below 1 mA.</p>
+        </div>
+        <div>
+          <div class="equations" aria-label="Simulation equations">
+            <div class="equation"><b>E<sub>g</sub></b> = k<sub>e</sub> × ω, &nbsp; ω = RPM × 2π / 60</div>
+            <div class="equation"><b>P<sub>mech</sub></b> = τ × ω</div>
+            <div class="equation"><b>I<sub>L</sub></b> = V / R<sub>L</sub></div>
+            <div class="equation"><b>I<sub>C</sub></b> = max(0, (V − V<sub>C</sub> − V<sub>D</sub>) / R<sub>C</sub>)</div>
+            <div class="equation"><b>V</b> = E<sub>g</sub> − R<sub>i</sub> × (I<sub>L</sub> + I<sub>C</sub>)</div>
+            <div class="equation"><b>P<sub>out</sub></b> = V × (I<sub>L</sub> + I<sub>C</sub>)</div>
+            <div class="equation"><b>V<sub>C</sub></b> = √(2 × E<sub>store</sub> × 3600 / C)</div>
+            <div class="equation"><b>I<sub>LED</sub></b> = max(0, (V<sub>C</sub> − V<sub>f</sub>) / R<sub>LED</sub>)</div>
+            <div class="equation"><b>P<sub>LED</sub></b> = V<sub>C</sub> × I<sub>LED</sub></div>
+            <div class="equation"><b>ΔE<sub>store</sub></b> = (V<sub>C</sub> × I<sub>C</sub> − P<sub>LED</sub>) × Δt / 3600</div>
+            <div class="equation"><b>E<sub>generated</sub></b> = Σ(P<sub>out</sub> × Δt / 3600)</div>
+          </div>
+          <div class="model-caveat">k<sub>e</sub> = 0.1146 V·s/rad · R<sub>i</sub> = 3 Ω · crank torque τ = 0.15 N·m · V<sub>D</sub> = 0.3 V · R<sub>C</sub> = 10 Ω. Charger opens at capacity. Supercapacitor: 1.05 F, 3.7 V max (0.002 Wh). LED: V<sub>f</sub> = 2.0 V, R<sub>LED</sub> = 100 Ω; visible-current cutoff = 1 mA. Values are illustrative simulated values, not real measurements.</div>
+        </div>
+      </div>
+    </section>
+    <footer><span>HANDGEN · Classroom demonstration model</span><span>All readings are simulated — not experimental measurements.</span></footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const INTERNAL_RESISTANCE = 3;
+      const MOTOR_VOLTAGE_CONSTANT = 0.1146;
+      const CRANK_TORQUE_NM = 0.15;
+      const RECTIFIER_DROP_V = 0.3;
+      const CHARGER_RESISTANCE = 10;
+      const STORAGE_CAPACITY_WH = 0.002;
+      const STORAGE_MAX_VOLTAGE = 3.7;
+      const STORAGE_CAPACITANCE_F = 2 * STORAGE_CAPACITY_WH * 3600 / (STORAGE_MAX_VOLTAGE ** 2);
+      const LED_FORWARD_VOLTAGE = 2;
+      const LED_SERIES_RESISTANCE = 100;
+      const LED_MIN_VISIBLE_CURRENT = 0.001;
+      const LED_MIN_VISIBLE_VOLTAGE = LED_FORWARD_VOLTAGE + LED_SERIES_RESISTANCE * LED_MIN_VISIBLE_CURRENT;
+      const SAMPLE_INTERVAL_S = 0.25;
+      const HISTORY_WINDOW_S = 30;
+
+      const elements = {
+        speed: document.getElementById("speedSlider"),
+        load: document.getElementById("loadSlider"),
+        speedValue: document.getElementById("speedValue"),
+        loadValue: document.getElementById("loadValue"),
+        voltage: document.getElementById("voltageReading"),
+        current: document.getElementById("currentReading"),
+        power: document.getElementById("powerReading"),
+        energy: document.getElementById("energyReading"),
+        mechanical: document.getElementById("mechanicalReading"),
+        efficiency: document.getElementById("efficiencyReading"),
+        storage: document.getElementById("storageReading"),
+        storageVoltage: document.getElementById("storageVoltageReading"),
+        storagePercent: document.getElementById("storagePercent"),
+        batteryFill: document.getElementById("batteryFill"),
+        batteryMeter: document.getElementById("batteryMeter"),
+        capacity: document.getElementById("capacityLabel"),
+        ledToggle: document.getElementById("ledToggle"),
+        ledStatus: document.getElementById("ledStatus"),
+        ledStatusText: document.getElementById("ledStatusText"),
+        storageNote: document.getElementById("storageNote"),
+        statusPill: document.getElementById("statusPill"),
+        statusText: document.getElementById("statusText"),
+        stage: document.getElementById("machineStage"),
+        crankArm: document.getElementById("crankArm"),
+        shaftRotor: document.querySelector(".shaft-rotor"),
+        handShape: document.querySelector(".hand-shape"),
+        svgBatteryFill: document.getElementById("svgBatteryFill"),
+        svgLedBulb: document.getElementById("svgLedBulb"),
+        svgLedRays: document.getElementById("svgLedRays"),
+        graph: document.getElementById("powerGraph"),
+        graphScale: document.getElementById("graphScale"),
+        start: document.getElementById("startButton"),
+        stop: document.getElementById("stopButton"),
+        reset: document.getElementById("resetButton")
+      };
+
+      const context = elements.graph.getContext("2d");
+      if (!context) throw new Error("Canvas 2D context is unavailable.");
+
+      let running = false;
+      let ledRequested = false;
+      let storedEnergyWh = 0;
+      let generatedEnergyWh = 0;
+      let output = { voltage: 0, current: 0, power: 0, mechanicalPower: 0, efficiency: 0, chargerCurrent: 0, storageVoltage: 0 };
+      let crankAngle = 0;
+      let previousFrame = performance.now();
+      let sampleAccumulator = 0;
+      const powerHistory = [];
+
+      function getStorageVoltage() {
+        return Math.sqrt(2 * storedEnergyWh * 3600 / STORAGE_CAPACITANCE_F);
+      }
+
+      function getOutput() {
+        if (!running) return { voltage: 0, current: 0, power: 0, mechanicalPower: 0, efficiency: 0, chargerCurrent: 0, storageVoltage: getStorageVoltage() };
+        const rpm = Number(elements.speed.value);
+        const loadResistance = Number(elements.load.value);
+        const angularSpeed = rpm * 2 * Math.PI / 60;
+        const generatedEmf = MOTOR_VOLTAGE_CONSTANT * angularSpeed;
+        const storageVoltage = getStorageVoltage();
+        const chargerAvailable = storedEnergyWh < STORAGE_CAPACITY_WH;
+        const unloadedChargerVoltage = generatedEmf * loadResistance / (INTERNAL_RESISTANCE + loadResistance);
+        let voltage = unloadedChargerVoltage;
+        let chargerCurrent = 0;
+
+        if (chargerAvailable && unloadedChargerVoltage > storageVoltage + RECTIFIER_DROP_V) {
+          voltage = (generatedEmf + INTERNAL_RESISTANCE / CHARGER_RESISTANCE * (storageVoltage + RECTIFIER_DROP_V))
+            / (1 + INTERNAL_RESISTANCE / loadResistance + INTERNAL_RESISTANCE / CHARGER_RESISTANCE);
+          chargerCurrent = Math.max(0, (voltage - storageVoltage - RECTIFIER_DROP_V) / CHARGER_RESISTANCE);
+        }
+
+        const loadCurrent = voltage / loadResistance;
+        const current = loadCurrent + chargerCurrent;
+        const power = voltage * current;
+        const mechanicalPower = CRANK_TORQUE_NM * angularSpeed;
+        const efficiency = mechanicalPower > 0 ? Math.min(100, power / mechanicalPower * 100) : 0;
+        return { voltage, current, power, mechanicalPower, efficiency, chargerCurrent, storageVoltage };
+      }
+
+      function updateSliderFill(input) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const percent = ((Number(input.value) - min) / (max - min)) * 100;
+        input.style.setProperty("--progress", `${percent}%`);
+      }
+
+      function updateControls() {
+        elements.speedValue.textContent = elements.speed.value;
+        elements.loadValue.textContent = elements.load.value;
+        updateSliderFill(elements.speed);
+        updateSliderFill(elements.load);
+        output = getOutput();
+        renderReadings();
+        drawGraph();
+      }
+
+      function renderReadings() {
+        elements.voltage.textContent = output.voltage.toFixed(2);
+        elements.current.textContent = output.current.toFixed(3);
+        elements.power.textContent = output.power.toFixed(2);
+        elements.energy.textContent = generatedEnergyWh.toFixed(4);
+        elements.mechanical.textContent = output.mechanicalPower.toFixed(2);
+        elements.efficiency.textContent = output.efficiency.toFixed(0);
+        elements.storage.textContent = storedEnergyWh.toFixed(5);
+        const storageVoltage = getStorageVoltage();
+        elements.storageVoltage.textContent = storageVoltage.toFixed(2);
+        const percentage = Math.min(100, Math.max(0, storedEnergyWh / STORAGE_CAPACITY_WH * 100));
+        elements.storagePercent.textContent = `${Math.round(percentage)}%`;
+        elements.batteryFill.style.width = `${percentage}%`;
+        elements.batteryFill.classList.toggle("low", percentage > 0 && percentage < 20);
+        elements.batteryMeter.setAttribute("aria-valuenow", String(Math.round(percentage)));
+        elements.capacity.textContent = STORAGE_CAPACITY_WH.toFixed(3);
+        elements.svgBatteryFill.setAttribute("width", String(Math.max(2, 74 * percentage / 100)));
+
+        const ledCurrent = ledRequested && storageVoltage > LED_FORWARD_VOLTAGE
+          ? (storageVoltage - LED_FORWARD_VOLTAGE) / LED_SERIES_RESISTANCE
+          : 0;
+        const ledOn = ledCurrent >= LED_MIN_VISIBLE_CURRENT;
+        elements.ledToggle.disabled = storageVoltage <= LED_MIN_VISIBLE_VOLTAGE;
+        elements.ledToggle.checked = ledRequested;
+        elements.ledStatus.classList.toggle("on", ledOn);
+        elements.ledStatusText.textContent = ledOn ? `On · ${(ledCurrent * 1000).toFixed(0)} mA` : "Off";
+        elements.svgLedBulb.setAttribute("fill", ledOn ? "#ffbf69" : "#4a5360");
+        elements.svgLedBulb.setAttribute("filter", ledOn ? "url(#softGlow)" : "");
+        elements.svgLedRays.setAttribute("opacity", ledOn ? String(Math.min(1, ledCurrent / ((STORAGE_MAX_VOLTAGE - LED_FORWARD_VOLTAGE) / LED_SERIES_RESISTANCE))) : "0");
+        elements.storageNote.textContent = storageVoltage <= 0.01
+          ? "Supercapacitor is empty — crank to build its voltage."
+          : storageVoltage <= LED_MIN_VISIBLE_VOLTAGE
+            ? `LED needs at least ${LED_MIN_VISIBLE_VOLTAGE.toFixed(1)} V for a visible glow.`
+          : running && ledOn
+            ? "LED current comes from the supercapacitor while the generator continues charging it."
+            : "The capacitor charges only when generator voltage exceeds its voltage plus the diode drop.";
+
+        elements.statusPill.classList.toggle("running", running);
+        elements.statusText.textContent = running ? "Generator running" : "Generator stopped";
+        elements.stage.classList.toggle("running", running);
+      }
+
+      function recordPowerSample() {
+        powerHistory.push(output.power);
+        const maxSamples = Math.ceil(HISTORY_WINDOW_S / SAMPLE_INTERVAL_S);
+        if (powerHistory.length > maxSamples) powerHistory.splice(0, powerHistory.length - maxSamples);
+      }
+
+      function drawGraph() {
+        const rect = elements.graph.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const pixelRatio = window.devicePixelRatio || 1;
+        const width = Math.round(rect.width * pixelRatio);
+        const height = Math.round(rect.height * pixelRatio);
+        if (elements.graph.width !== width || elements.graph.height !== height) {
+          elements.graph.width = width;
+          elements.graph.height = height;
+        }
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        const w = rect.width;
+        const h = rect.height;
+        const left = 34;
+        const right = w - 8;
+        const top = 8;
+        const bottom = h - 20;
+        const plotHeight = bottom - top;
+        const plotWidth = right - left;
+        context.clearRect(0, 0, w, h);
+
+        const maxPower = Math.max(0.25, ...powerHistory, output.power);
+        const maxSamples = Math.ceil(HISTORY_WINDOW_S / SAMPLE_INTERVAL_S);
+        const historyOffset = Math.max(0, maxSamples - powerHistory.length);
+        const scale = Math.max(0.25, Math.ceil(maxPower * 4) / 4);
+        elements.graphScale.textContent = `Scale ${scale.toFixed(2)} W`;
+        context.font = "10px system-ui, sans-serif";
+        context.textAlign = "right";
+        context.textBaseline = "middle";
+        for (let i = 0; i <= 2; i++) {
+          const y = top + plotHeight * i / 2;
+          const value = scale * (1 - i / 2);
+          context.strokeStyle = "rgba(130, 151, 177, 0.16)";
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(left, y);
+          context.lineTo(right, y);
+          context.stroke();
+          context.fillStyle = "#8191a7";
+          context.fillText(`${value.toFixed(2)}`, left - 7, y);
+        }
+        context.strokeStyle = "rgba(130, 151, 177, 0.15)";
+        context.beginPath();
+        context.moveTo(left, top);
+        context.lineTo(left, bottom);
+        context.stroke();
+        context.textAlign = "center";
+        context.textBaseline = "top";
+        context.fillStyle = "#718198";
+        context.fillText("−30 s", left, bottom + 7);
+        context.fillText("now", right, bottom + 7);
+
+        if (powerHistory.length) {
+          context.beginPath();
+          powerHistory.forEach((value, index) => {
+            const x = left + plotWidth * (historyOffset + index) / (maxSamples - 1);
+            const y = bottom - (value / scale) * plotHeight;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          if (powerHistory.length === 1) context.lineTo(right, bottom - (powerHistory[0] / scale) * plotHeight);
+          const firstX = left + plotWidth * historyOffset / (maxSamples - 1);
+          const lastX = left + plotWidth * (historyOffset + powerHistory.length - 1) / (maxSamples - 1);
+          context.lineTo(lastX, bottom);
+          context.lineTo(firstX, bottom);
+          context.closePath();
+          const fill = context.createLinearGradient(0, top, 0, bottom);
+          fill.addColorStop(0, "rgba(67, 217, 245, 0.24)");
+          fill.addColorStop(1, "rgba(67, 217, 245, 0.01)");
+          context.fillStyle = fill;
+          context.fill();
+
+          context.beginPath();
+          powerHistory.forEach((value, index) => {
+            const x = left + plotWidth * (historyOffset + index) / (maxSamples - 1);
+            const y = bottom - (value / scale) * plotHeight;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          if (powerHistory.length === 1) context.lineTo(right, bottom - (powerHistory[0] / scale) * plotHeight);
+          context.strokeStyle = "#43d9f5";
+          context.lineWidth = 2;
+          context.lineJoin = "round";
+          context.stroke();
+        }
+      }
+
+      function tick(now) {
+        const dt = Math.min((now - previousFrame) / 1000, 0.1);
+        previousFrame = now;
+        output = getOutput();
+        if (running) {
+          const rpm = Number(elements.speed.value);
+          crankAngle = (crankAngle + rpm * 6 * dt) % 360;
+          elements.crankArm.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+          elements.shaftRotor.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+          elements.handShape.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+
+          const generatedWh = output.power * dt / 3600;
+          generatedEnergyWh += generatedWh;
+        } else {
+          elements.crankArm.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+          elements.shaftRotor.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+          elements.handShape.setAttribute("transform", `rotate(${crankAngle} 245 178)`);
+        }
+        const storageVoltage = getStorageVoltage();
+        const chargingCurrent = running ? output.chargerCurrent : 0;
+        const ledCurrent = ledRequested && storageVoltage > LED_FORWARD_VOLTAGE
+          ? (storageVoltage - LED_FORWARD_VOLTAGE) / LED_SERIES_RESISTANCE
+          : 0;
+        const midpointVoltage = Math.max(
+          0,
+          storageVoltage + (chargingCurrent - ledCurrent) * dt / (2 * STORAGE_CAPACITANCE_F)
+        );
+        const chargingPower = midpointVoltage * chargingCurrent;
+        const ledPower = midpointVoltage * ledCurrent;
+        storedEnergyWh = Math.min(
+          STORAGE_CAPACITY_WH,
+          Math.max(0, storedEnergyWh + (chargingPower - ledPower) * dt / 3600)
+        );
+        if (getStorageVoltage() <= LED_MIN_VISIBLE_VOLTAGE) ledRequested = false;
+
+        sampleAccumulator += dt;
+        if (sampleAccumulator >= SAMPLE_INTERVAL_S) {
+          sampleAccumulator %= SAMPLE_INTERVAL_S;
+          recordPowerSample();
+          drawGraph();
+        }
+        renderReadings();
+        requestAnimationFrame(tick);
+      }
+
+      elements.start.addEventListener("click", () => {
+        running = true;
+        updateControls();
+      });
+      elements.stop.addEventListener("click", () => {
+        running = false;
+        output = getOutput();
+        renderReadings();
+      });
+      elements.reset.addEventListener("click", () => {
+        running = false;
+        ledRequested = false;
+        storedEnergyWh = 0;
+        generatedEnergyWh = 0;
+        crankAngle = 0;
+        sampleAccumulator = 0;
+        powerHistory.length = 0;
+        elements.ledToggle.checked = false;
+        elements.crankArm.setAttribute("transform", "rotate(0 245 178)");
+        elements.shaftRotor.setAttribute("transform", "rotate(0 245 178)");
+        elements.handShape.setAttribute("transform", "rotate(0 245 178)");
+        updateControls();
+      });
+      elements.speed.addEventListener("input", updateControls);
+      elements.load.addEventListener("input", updateControls);
+      elements.ledToggle.addEventListener("change", () => {
+        ledRequested = elements.ledToggle.checked;
+        renderReadings();
+      });
+      window.addEventListener("resize", drawGraph);
+
+      elements.capacity.textContent = STORAGE_CAPACITY_WH.toFixed(3);
+      updateControls();
+      recordPowerSample();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
